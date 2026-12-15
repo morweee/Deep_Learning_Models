@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# TensorBoard logs (SummaryWriter writes ./runs next to each script)
+runs/
+
+# Rebuilt by `python script/prepare_data.py` (too large for GitHub)
+data/raw/
+data/MLP_data/train.csv
+data/CNN_data/MNIST
+data/CNN_data/CIFAR
+
+# Written by script_RNN_Generation.py; the archived trained weights are result/RNN_result/model.zip
+result/RNN_result/model
