@@ -5,7 +5,6 @@ from code.GCN_code.Evaluate_Accuracy import Evaluate_Accuracy
 from code.GCN_code.Setting import Setting_Train_Test_Data
 import numpy as np
 import torch
-import gensim
 
 #---- Multi-Layer Perceptron script ----
 if 1:

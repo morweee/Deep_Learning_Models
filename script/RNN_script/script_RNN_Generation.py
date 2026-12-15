@@ -5,7 +5,6 @@ from code.RNN_code.Evaluate_Accuracy import Evaluate_Accuracy
 from code.RNN_code.Setting_Generation import Setting_Train_Test_Data
 import numpy as np
 import torch
-import gensim
 
 #---- Multi-Layer Perceptron script ----
 if 1:

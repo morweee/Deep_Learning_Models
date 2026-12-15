@@ -7,6 +7,7 @@ import random
 # License: TBD
 
 from code.base_class.dataset import dataset
+from code.utils import get_device
 import torch
 import numpy as np
 import scipy.sparse as sp
@@ -37,7 +38,7 @@ class Dataset_Loader(dataset):
         indices = torch.from_numpy(np.vstack((sparse_mx.row, sparse_mx.col)).astype(np.int64))
         values = torch.from_numpy(sparse_mx.data)
         shape = torch.Size(sparse_mx.shape)
-        return torch.sparse.FloatTensor(indices, values, shape)
+        return torch.sparse_coo_tensor(indices, values, shape)
 
     def encode_onehot(self, labels):
         classes = set(labels)
@@ -65,9 +66,10 @@ class Dataset_Loader(dataset):
         norm_adj = self.adj_normalize(adj + sp.eye(adj.shape[0]))
 
         # convert to pytorch tensors
-        features = torch.FloatTensor(np.array(features.todense())).cuda()
-        labels = torch.LongTensor(np.where(onehot_labels)[1]).cuda()
-        adj = self.sparse_mx_to_torch_sparse_tensor(norm_adj)
+        device = get_device()
+        features = torch.FloatTensor(np.array(features.todense())).to(device)
+        labels = torch.LongTensor(np.where(onehot_labels)[1]).to(device)
+        adj = self.sparse_mx_to_torch_sparse_tensor(norm_adj).to(device)
 
         labels_dict = defaultdict(list)
         # i = index of the node, j = label
@@ -151,9 +153,9 @@ class Dataset_Loader(dataset):
             idx_val = range(5, 10)
             idx_test = range(5, 10)
 
-        idx_train = torch.LongTensor(idx_train).cuda()
-        idx_val = torch.LongTensor(idx_val).cuda()
-        idx_test = torch.LongTensor(idx_test).cuda()
+        idx_train = torch.LongTensor(idx_train).to(device)
+        idx_val = torch.LongTensor(idx_val).to(device)
+        idx_test = torch.LongTensor(idx_test).to(device)
         # get the training nodes/testing nodes
         # train_x = features[idx_train]
         # val_x = features[idx_val]

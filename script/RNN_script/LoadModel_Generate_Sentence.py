@@ -1,3 +1,4 @@
+import os
 import torch
 from code.RNN_code.Method_RNN_Generation import Method_RNN_Generation
 from code.RNN_code.Dataset_Loader_Generation import Dataset_Loader
@@ -11,7 +12,14 @@ wordDict = data_obj.loadWordDict()
 vocabSize = len(wordDict) // 2
 
 model = Method_RNN_Generation('RNN', '', vocabSize)
-model. wordDict = wordDict
-model.load_state_dict(torch.load('../../result/RNN_result/model'))
-while True:
-    model.generate_joke()
+model.wordDict = wordDict
+# script_RNN_Generation.py saves to result/RNN_result/model; the committed copy of the trained weights is model.zip
+model_path = '../../result/RNN_result/model'
+if not os.path.exists(model_path):
+    model_path += '.zip'
+model.load_state_dict(torch.load(model_path, map_location=model.device))
+try:
+    while True:
+        model.generate_joke()
+except (EOFError, KeyboardInterrupt):
+    pass

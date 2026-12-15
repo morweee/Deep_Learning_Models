@@ -6,6 +6,7 @@ Concrete MethodModule class for a specific learning MethodModule
 # License: TBD
 
 from code.base_class.method import method
+from code.utils import get_device
 from code.RNN_code.Evaluate_Accuracy import Evaluate_Accuracy
 import torch
 from torch import nn
@@ -27,21 +28,22 @@ class Method_RNN_Classification(method, nn.Module):
     maxLen = 500
     writer = SummaryWriter()
     # datetime.now().strftime("%b%d_%H-%M-%S")
-    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    device = get_device()
 
     def __init__(self, mName, mDescription, embed_size):
         method.__init__(self, mName, mDescription)
         nn.Module.__init__(self)
-        self.embedding = nn.Embedding(40002,embed_size).cuda()
+        self.embedding = nn.Embedding(40002,embed_size)
         self.encoder = nn.RNN(input_size=embed_size, hidden_size=100,
                                num_layers=3, bidirectional=True,
-                               dropout=0.3).cuda()
-        self.dropout = nn.Dropout(0.5).cuda()  # Dropout layer after linear
-        # self.batch_norm1 = nn.BatchNorm1d(128 * 4).cuda()  # BatchNorm layer
-        self.linear1 = nn.Linear(100 * 4, 200).cuda()
-        self.relu = nn.ReLU().cuda()
-        self.linear2 = nn.Linear(200, 1).cuda()
-        self.sig = nn.Sigmoid().cuda()
+                               dropout=0.3)
+        self.dropout = nn.Dropout(0.5)  # Dropout layer after linear
+        # self.batch_norm1 = nn.BatchNorm1d(128 * 4)  # BatchNorm layer
+        self.linear1 = nn.Linear(100 * 4, 200)
+        self.relu = nn.ReLU()
+        self.linear2 = nn.Linear(200, 1)
+        self.sig = nn.Sigmoid()
+        self.to(self.device)
     def forward(self, x):
         '''Forward propagation'''
         embeddings = self.embedding(x)
@@ -56,14 +58,8 @@ class Method_RNN_Classification(method, nn.Module):
 
         return outputs
 
-    def init_hidden(self, batch_size):
-        h0 = torch.zeros((self.no_layer, batch_size, self.hidden_dim)).cuda()
-        c0 = torch.zeros((self.no_layer, batch_size, self.hidden_dim)).cuda()
-        hidden = (h0, c0)
-        return hidden
-
     def train(self, X, y):
-
+        nn.Module.train(self, True)  # this class overrides train(), so set the mode explicitly
         optimizer = torch.optim.Adam(self.parameters(),
                                      lr=self.learning_rate)  # check here for the nn.CrossEntropyLoss doc: https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html
         loss_function = nn.BCELoss()
@@ -75,8 +71,8 @@ class Method_RNN_Classification(method, nn.Module):
             for batch_x, batch_y in zip(np.split(X, len(X) / 100), np.split(y, len(y) / 100)):
                 optimizer.zero_grad()
                 if curr_batch < 240:
-                    y_pred = self.forward(torch.LongTensor(batch_x).cuda()).squeeze(1)
-                    y_true = torch.FloatTensor(batch_y).cuda()
+                    y_pred = self.forward(torch.LongTensor(batch_x).to(self.device)).squeeze(1)
+                    y_true = torch.FloatTensor(batch_y).to(self.device)
                     train_loss = loss_function(y_pred, y_true)
                     train_loss.backward()
                     optimizer.step()
@@ -86,8 +82,9 @@ class Method_RNN_Classification(method, nn.Module):
                     self.writer.add_scalar('Accuracy', accuracy, epoch * 240 + curr_batch)
                     epoch_acc += accuracy
                 else:
-                    y_pred = self.forward(torch.LongTensor(batch_x).cuda())
-                    y_true = torch.FloatTensor(batch_y).cuda()
+                    with torch.no_grad():
+                        y_pred = self.forward(torch.LongTensor(batch_x).to(self.device)).squeeze(1)
+                    y_true = torch.FloatTensor(batch_y).to(self.device)
                     accuracy_evaluator.data = {'true_y': y_true, 'pred_y': y_pred}
                     accuracy = accuracy_evaluator.evaluate()
                     valid_acc += accuracy
@@ -98,18 +95,22 @@ class Method_RNN_Classification(method, nn.Module):
                     print('Batch:', curr_batch, 'Accuracy:', accuracy, 'Loss:', train_loss.item())
             print('Epoch:', epoch, 'Test_Accuracy:', epoch_acc / 240, 'Valid_Accuracy:', valid_acc / 10)
 
+    @torch.no_grad()
     def test(self, X):
+        nn.Module.train(self, False)  # disable dropout for inference
         output = np.array([])
         for batch_x in np.split(X, len(X)/100):
-            y_pred = self.forward(torch.LongTensor(batch_x).cuda()).squeeze(1)
+            y_pred = self.forward(torch.LongTensor(batch_x).to(self.device)).squeeze(1)
             output = np.append(output, y_pred.detach().cpu().numpy())
         return output
 
+    @torch.no_grad()
     def train_score(self):
+        nn.Module.train(self, False)
         y = self.data['train']['y']
         output = np.array([])
         for batch_x in np.split(self.data['train']['X'], len(self.data['train']['X'])/100):
-            y_pred = self.forward(torch.LongTensor(batch_x).cuda()).squeeze(1)
+            y_pred = self.forward(torch.LongTensor(batch_x).to(self.device)).squeeze(1)
             output = np.append(output, y_pred.detach().cpu().numpy())
         output = np.rint(output)
         #print(output,y)

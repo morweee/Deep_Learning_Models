@@ -6,6 +6,7 @@ Concrete MethodModule class for a specific learning MethodModule
 # License: TBD
 
 from code.base_class.method import method
+from code.utils import get_device
 from code.RNN_code.Evaluate_Accuracy import Evaluate_Accuracy
 import torch
 from torch import nn
@@ -28,14 +29,15 @@ class Method_RNN_Generation(method, nn.Module):
     writer = SummaryWriter("runs/maxEpoch" + str(max_epoch) + '_lr' + str(
         learning_rate) + '_2GRU')
     # datetime.now().strftime("%b%d_%H-%M-%S")
-    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    device = get_device()
 
     def __init__(self, mName, mDescription, vocabSize):
         method.__init__(self, mName, mDescription)
         nn.Module.__init__(self)
-        self.embedding = nn.Embedding(vocabSize, 100).cuda()
-        self.gru = nn.GRU(100, 200, num_layers=2).cuda()
-        self.linear = nn.Linear(200, vocabSize).cuda()
+        self.embedding = nn.Embedding(vocabSize, 100)
+        self.gru = nn.GRU(100, 200, num_layers=2)
+        self.linear = nn.Linear(200, vocabSize)
+        self.to(self.device)
     def forward(self, x, hidden):
         '''Forward propagation'''
         x = self.embedding(x)
@@ -43,16 +45,16 @@ class Method_RNN_Generation(method, nn.Module):
         # print(hidden.shape)
         s, h = x.shape
         x = x.contiguous().view(s, h)
-        x = F.dropout(x, 0.5)
+        x = F.dropout(x, 0.5, training=self.training)
         x = self.linear(x).view(s,-1)
 
         return x , hidden
 
     def init_hidden(self):
-        return torch.zeros(2, 200).cuda()
+        return torch.zeros(2, 200, device=self.device)
 
     def train(self, X, y):
-
+        nn.Module.train(self, True)  # this class overrides train(), so set the mode explicitly
         optimizer = torch.optim.Adam(self.parameters(),
                                      lr=self.learning_rate)
         loss_function = nn.CrossEntropyLoss()
@@ -69,9 +71,9 @@ class Method_RNN_Generation(method, nn.Module):
                 hidden = self.init_hidden()
                 acc_count = 0
                 for i in range(len(joke_x)):
-                    pred_y, hidden = self.forward(torch.LongTensor([joke_x[i]]).cuda(), hidden)
+                    pred_y, hidden = self.forward(torch.LongTensor([joke_x[i]]).to(self.device), hidden)
                     # print(pred_y.shape)
-                    loss += loss_function(pred_y, torch.LongTensor([joke_y[i]]).cuda())
+                    loss += loss_function(pred_y, torch.LongTensor([joke_y[i]]).to(self.device))
                     if pred_y.max(1)[1].item() == joke_y[i]:
                         acc_count += 1
                 self.writer.add_scalar('Loss', loss.item(),step)
@@ -80,7 +82,9 @@ class Method_RNN_Generation(method, nn.Module):
                 loss.backward()
                 optimizer.step()
             print('epoch:', epoch, 'loss:', loss)
+    @torch.no_grad()
     def generate_joke(self, max_length=50):
+        nn.Module.train(self, False)
         start = input("Input words(lower case):")
         start = start.lower()
         start = start.split(' ')
@@ -90,10 +94,10 @@ class Method_RNN_Generation(method, nn.Module):
             start[index] = self.wordDict[data]
         hidden = self.init_hidden()
         for i in start[:-1]:
-            pred_y, hidden = self.forward(torch.LongTensor([i]).cuda(), hidden)
+            pred_y, hidden = self.forward(torch.LongTensor([i]).to(self.device), hidden)
         last_input = start[-1]
         for i in range(max_length):
-            pred_y, hidden = self.forward(torch.LongTensor([last_input]).cuda(), hidden)
+            pred_y, hidden = self.forward(torch.LongTensor([last_input]).to(self.device), hidden)
             last_input = pred_y.max(1)[1].tolist()[0]
             if last_input == 1:
                 print()

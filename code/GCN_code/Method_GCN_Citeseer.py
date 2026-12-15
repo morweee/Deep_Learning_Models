@@ -5,6 +5,7 @@ import numpy as np
 from torch.nn.parameter import Parameter
 from torch.nn.modules.module import Module
 from code.base_class.method import method
+from code.utils import get_device
 from code.GCN_code.Evaluate_Accuracy import Evaluate_Accuracy
 from torch.utils.tensorboard import SummaryWriter
 from sklearn.metrics import accuracy_score
@@ -12,7 +13,6 @@ import torch.nn.functional as F
 from sklearn.metrics import f1_score
 from sklearn.metrics import precision_score
 from sklearn.metrics import recall_score
-from torch_geometric.nn import GCNConv
 import pickle
 
 class GraphConvolution(Module):
@@ -53,19 +53,16 @@ class Method_GCN_Citeseer(method, nn.Module):
     learning_rate = 0.01
     weight_decay = 0.0085 # 0.0085
     writer = SummaryWriter()
-    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    device = get_device()
     seed = 10
     np.random.seed(seed)
     torch.manual_seed(seed)
     def __init__(self, mName, mDescription, features_n, class_n):
         nn.Module.__init__(self)
         method.__init__(self, mName, mDescription)
-        self.conv1 = GraphConvolution(features_n, 64).cuda()
-        self.conv2 = GraphConvolution(64, class_n).cuda()
-        # ------------ using torch_geometric ------------------
-        # self.GCN_conv1 = GCNConv(features_n, 128).cuda()
-        # self.GCN_conv2 = GCNConv(128, class_n).cuda()
-        # self.dropout = nn.Dropout(p=0.5).cuda()
+        self.conv1 = GraphConvolution(features_n, 64)
+        self.conv2 = GraphConvolution(64, class_n)
+        self.to(self.device)
 
     def forward(self, x, adj, train=False):
         # x = F.dropout(x, training=train, p=0.5)
@@ -74,26 +71,18 @@ class Method_GCN_Citeseer(method, nn.Module):
         x = F.dropout(x, training=train)
         x = self.conv2(x, adj)
         output = F.softmax(x, dim=1)
-        # ------------ using torch_geometric ------------------
-        # edge = torch.LongTensor(self.data['graph']['edge']).cuda()
-        # edge = torch.permute(edge, (1, 0))
-        # x = self.GCN_conv1(x, edge)
-        # x = F.relu(x)
-        # x = F.dropout(x, training=train)
-        # output = self.GCN_conv2(x, edge)
-
         return output
 
     def train(self, x, y):
         train_mask = self.data['train_test_val']['idx_train']
         test_mask = self.data['train_test_val']['idx_test']
         valid_mask = self.data['train_test_val']['idx_val']
-        adj = self.data['graph']['utility']['A'].cuda()
+        adj = self.data['graph']['utility']['A']
         optimizer = torch.optim.Adam(self.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay)
         loss_function = nn.CrossEntropyLoss()
         for epoch in range(self.max_epoch):
             optimizer.zero_grad()
-            y_pred = self.forward(x, adj)
+            y_pred = self.forward(x, adj, train=True)  # enables dropout
             train_loss = loss_function(y_pred[train_mask], y[train_mask])
             train_loss.backward()
             optimizer.step()
@@ -121,12 +110,12 @@ class Method_GCN_Citeseer(method, nn.Module):
             #     self.last_valid_loss = valid_loss.item()
     def test(self, X):
         test_mask = self.data['train_test_val']['idx_test']
-        adj = self.data['graph']['utility']['A'].cuda()
+        adj = self.data['graph']['utility']['A']
         y_pred = self.forward(X, adj)
         return y_pred[test_mask].max(1)[1]
     def train_score(self, X, y):
         train_mask = self.data['train_test_val']['idx_train']
-        adj = self.data['graph']['utility']['A'].cuda()
+        adj = self.data['graph']['utility']['A']
         y_pred = self.forward(X, adj)
         print("Accuracy-Score:", accuracy_score(y_pred[train_mask].max(1)[1].cpu(), y[train_mask].cpu()))
         print("Precision-Score:",
@@ -134,7 +123,7 @@ class Method_GCN_Citeseer(method, nn.Module):
         print("Recall-Score:",
               recall_score(y_pred[train_mask].max(1)[1].cpu(), y[train_mask].cpu(), average='weighted'))
         print("F1-Score:", f1_score(y_pred[train_mask].max(1)[1].cpu(), y[train_mask].cpu(), average='weighted'))
-        f = open('../../result/GCN_result/GCN_Cora_' + 'prediction_result' + '_Train', 'wb')
+        f = open('../../result/GCN_result/GCN_Citeseer_' + 'prediction_result' + '_Train', 'wb')
         pickle.dump({'pred_y': y_pred[train_mask].max(1)[1], 'true_y': y[train_mask]}, f)
         f.close()
         return 0
