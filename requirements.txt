@@ -1,0 +1,9 @@
+# Last verified with Python 3.10, torch 2.14, numpy 1.23, scikit-learn 1.7, scipy 1.12
+torch>=2.0
+numpy
+scipy
+scikit-learn
+tensorboard
+torchvision   # script/prepare_data.py only
+nltk          # RNN text preprocessing scripts only
+matplotlib    # data/CNN_data/script_data_loader.py only
