@@ -1,6 +1,6 @@
-# PyTorch Deep Learning Models
+# Deep Learning & Neural Networks
 
-Five deep learning models implemented from scratch in PyTorch, one per stage of a UC Davis deep learning course project: classical baselines → MLP → CNN → RNN → GCN. All stages use one small experiment framework (dataset → method → result → evaluation). That means each model is trained, saved and scored the same way.
+A collection of experiments with a Multi-Layer Perceptron (MLP), a Convolutional Neural Network (CNN), recurrent networks (RNN, LSTM, GRU) and a Graph Neural Network (GNN/GCN), each trained for different datasets and tasks. All code is written in Python with PyTorch, as five stages of a UC Davis deep learning course project. Every stage uses one small experiment framework (dataset → method → result → evaluation), so each model is trained, saved and scored the same way.
 
 ## Results
 
@@ -25,6 +25,11 @@ GCN splits are sampled per class: 20 labelled training nodes per class, and 150 
 Sample output from the text-generation model (`script/RNN_script/LoadModel_Generate_Sentence.py`). The input prompt is in bold:
 
 > **what do you call** a dog with no legs? it doesn't matter what you call it, it won't come.
+
+## Experiments
+
+### Multi-Layer Perceptron (MLP)
+The goal of this experiment is to train a model with 784 features to predict the labels of 10 categories. The model uses an MLP and was tuned by adjusting the number of hidden layers, the learning rate, the optimizer and the loss function to improve test accuracy. The evaluation metrics are accuracy, precision, recall and F1 score.
 
 ## Project structure
 
