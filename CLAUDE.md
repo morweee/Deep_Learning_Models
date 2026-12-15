@@ -29,8 +29,8 @@ PYTHONPATH=../.. python script_ORL.py
 
 - All data and result paths are relative to the script directory (`'../../data/...'`, `'../../result/...'`), including paths hard-coded inside `Method_*.py` files.
 - The top-level package is named `code`, which shadows Python's stdlib `code` module. Without `PYTHONPATH` set to the repo root, `from code.X_code...` fails with "'code' is not a package". The original workflow was PyCharm, which adds the content root automatically.
-- Device selection goes through `code/utils.py:get_device()`. It picks CUDA, then MPS (opt-in; the CNNs use it), then CPU. Never use MPS for the GCN models: they use torch sparse ops, which MPS does not support.
-- On CPU, the GCN, ORL and MLP scripts take seconds and MNIST/CIFAR take minutes. RNN classification is the only slow one.
+- Device selection goes through `code/utils.py:get_device()`. It picks CUDA, then MPS (opt-in; the CNNs and the RNN classifier use it), then CPU. Never use MPS for the GCN models: they use torch sparse ops, which MPS does not support.
+- On CPU, the GCN, ORL and MLP scripts take seconds and MNIST/CIFAR take minutes. RNN classification is slow on CPU but takes minutes on a GPU (CUDA or MPS).
 - `SummaryWriter()` is created as a class attribute in most `Method_*` classes. This means TensorBoard logs are written to `./runs/` in the script directory as soon as the module is imported. View them with `tensorboard --logdir script/<X>_script/runs`.
 - `script_load_result.py` / `result_load.py` in each script folder unpickle a saved result and print accuracy, precision, recall and F1.
 
@@ -65,7 +65,7 @@ Key conventions:
 
 - The README results table was produced by re-running the scripts. If a change alters model behavior, re-run the affected script and update the table.
 - `Method_GCN_Cora` keeps an unused `self.conv` layer on purpose. Removing it shifts the seeded weight initialization of `conv4` and changes the result.
-- The RNN classification numbers in the README are archived (`result/RNN_result/*_lstm_*`, `*_GRU_*`). The committed `nn.RNN` configuration does not reproduce them, and the LSTM/GRU variant code was not preserved.
+- `Method_RNN_Classification.rnn_type` selects the encoder (`'lstm'` default, `'gru'`, `'rnn'`). The original variant code wasn't preserved, so the 2-layer bidirectional LSTM was rebuilt to match the archived `result/RNN_result/*_lstm_2stack` run. A plain `nn.RNN` collapses to a constant prediction (the old `..._None` result, 50%), because reviews are post-padded to 500 tokens (median length 92) and the model reads the last timestep.
 - Pubmed's archived `..._final_trial` result (450 test nodes) came from a different split than the committed loader produces (200 per class, so 600 nodes). Don't compare the two.
 - The raw IMDB text directories needed by `DataProcessed_Classification.py` are not in the repo. Only the encoded output (`EncodedData40000_500`) is.
 - `result/RNN_result/model.zip` is a `torch.save` checkpoint (a zip archive), not something to unzip. `LoadModel_Generate_Sentence.py` loads it when `result/RNN_result/model` is absent.

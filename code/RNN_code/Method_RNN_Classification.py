@@ -23,23 +23,30 @@ import pickle
 class Method_RNN_Classification(method, nn.Module):
     data = None
     max_epoch = 10
-    learning_rate = 1e-2
+    learning_rate = 1e-3
+    # Recurrent cell: 'lstm' (the reported configuration), 'gru' or 'rnn'.
+    # A plain RNN collapses to a constant prediction on these 500-token,
+    # mostly-padding sequences; the LSTM/GRU variants learn.
+    rnn_type = 'lstm'
+    num_layers = 2
+    hidden_size = 100
+    RNN_TYPES = {'rnn': nn.RNN, 'lstm': nn.LSTM, 'gru': nn.GRU}
     VocabSize = 40000
     maxLen = 500
     writer = SummaryWriter()
     # datetime.now().strftime("%b%d_%H-%M-%S")
-    device = get_device()
+    device = get_device(allow_mps=True)  # no sparse ops here, so MPS is fine
 
     def __init__(self, mName, mDescription, embed_size):
         method.__init__(self, mName, mDescription)
         nn.Module.__init__(self)
         self.embedding = nn.Embedding(40002,embed_size)
-        self.encoder = nn.RNN(input_size=embed_size, hidden_size=100,
-                               num_layers=3, bidirectional=True,
-                               dropout=0.3)
+        self.encoder = self.RNN_TYPES[self.rnn_type](
+            input_size=embed_size, hidden_size=self.hidden_size,
+            num_layers=self.num_layers, bidirectional=True, dropout=0.3)
         self.dropout = nn.Dropout(0.5)  # Dropout layer after linear
         # self.batch_norm1 = nn.BatchNorm1d(128 * 4)  # BatchNorm layer
-        self.linear1 = nn.Linear(100 * 4, 200)
+        self.linear1 = nn.Linear(self.hidden_size * 4, 200)  # first + last step, both directions
         self.relu = nn.ReLU()
         self.linear2 = nn.Linear(200, 1)
         self.sig = nn.Sigmoid()
@@ -93,7 +100,7 @@ class Method_RNN_Classification(method, nn.Module):
                 if curr_batch % 10 == 0:
                     # print(y_pred, y_true)
                     print('Batch:', curr_batch, 'Accuracy:', accuracy, 'Loss:', train_loss.item())
-            print('Epoch:', epoch, 'Test_Accuracy:', epoch_acc / 240, 'Valid_Accuracy:', valid_acc / 10)
+            print('Epoch:', epoch, 'Train_Accuracy:', epoch_acc / 240, 'Valid_Accuracy:', valid_acc / 10)  # last 10 batches (1,000 reviews) are held out for validation
 
     @torch.no_grad()
     def test(self, X):

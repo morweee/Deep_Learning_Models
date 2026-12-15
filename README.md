@@ -18,7 +18,7 @@ Test-set accuracy. Unless marked as archived, each number was reproduced by re-r
 | 5 | Node classification | 2-layer GCN ([Kipf & Welling](https://arxiv.org/abs/1609.02907)) | Cora / Citeseer / Pubmed | **83.2% / 69.4% / 79.8%** |
 
 ¹ Archived hyperparameter sweep in `result/MLP_result/` (layer count, epochs, learning rate).
-² Saved predictions in `result/RNN_result/`, scored on the full 25k test set: 2-layer LSTM 84.0%, 3-layer LSTM 83.4%, 3-layer GRU 82.0%. `Method_RNN_Classification.py` is currently configured with a plain `nn.RNN` encoder. Its last saved run (`..._None`) stayed at 50%, and the result file names indicate the LSTM/GRU variants came from swapping in a different encoder.
+² Saved predictions in `result/RNN_result/`, scored on the full 25k test set: 2-layer LSTM 84.0%, 3-layer LSTM 83.4%, 3-layer GRU 82.0%. The LSTM configuration has been restored in `Method_RNN_Classification.py` (`rnn_type = 'lstm'`); a plain `nn.RNN` encoder stays at 50%.
 
 GCN splits are sampled per class: 20 labelled training nodes per class, and 150 (Cora) or 200 (Citeseer, Pubmed) test nodes per class. That matches the low-label setting of the GCN paper.
 

@@ -18,3 +18,7 @@ data/CNN_data/CIFAR
 
 # Written by script_RNN_Generation.py; the archived trained weights are result/RNN_result/model.zip
 result/RNN_result/model
+
+# local virtual environments
+.venv/
+venv/

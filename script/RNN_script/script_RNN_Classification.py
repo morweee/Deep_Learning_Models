@@ -36,7 +36,7 @@ if 1:
     # load weight before init RNN Method
 
 
-    method_obj = Method_RNN_Classification('RNN', '', embed_size)
+    method_obj = Method_RNN_Classification(Method_RNN_Classification.rnn_type.upper(), '', embed_size)
 
     result_obj = Result_Saver('saver', '')
     result_obj.result_destination_folder_path = '../../result/RNN_result/RNN_Classification_'

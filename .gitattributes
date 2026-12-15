@@ -1,0 +1,5 @@
+# Datasets and result pickles are binary (most have no file extension).
+# Keep Git on Windows from converting line endings inside them.
+data/** -text
+result/** -text
+*.zip binary
