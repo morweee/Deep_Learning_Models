@@ -4,7 +4,7 @@ A collection of experiments with a Multi-Layer Perceptron (MLP), a Convolutional
 
 ## Results
 
-Test-set accuracy. Unless marked as archived, each number was reproduced by re-running the committed code with fixed seeds (on CPU, or Apple-silicon MPS for the CNNs).
+Test-set accuracy. Unless marked as archived, each number was reproduced by re-running the committed code with fixed seeds (on CPU, Apple-silicon MPS for the CNNs, or CUDA for the LSTM).
 
 | Stage | Task | Model | Dataset | Test accuracy |
 |---|---|---|---|---|
@@ -13,12 +13,12 @@ Test-set accuracy. Unless marked as archived, each number was reproduced by re-r
 | 3 | Face recognition | 2-conv CNN | ORL (40 people, 360 / 40 images) | **97.5%** |
 | 3 | Digit classification | 2-conv CNN | MNIST | **99.2%** |
 | 3 | Object classification | CNN with residual blocks + BatchNorm | CIFAR-10 | **79.6%** |
-| 4 | Sentiment classification | LSTM, 2 layers | IMDB reviews (25k / 25k) | **84.0%** (archived²) |
+| 4 | Sentiment classification | LSTM, 2 layers | IMDB reviews (25k / 25k) | **85.2%** (archived runs²) |
 | 4 | Text generation | 2-layer GRU language model | 1.6k short jokes | qualitative, see below |
 | 5 | Node classification | 2-layer GCN ([Kipf & Welling](https://arxiv.org/abs/1609.02907)) | Cora / Citeseer / Pubmed | **83.2% / 69.4% / 79.8%** |
 
 ¹ Archived hyperparameter sweep in `result/MLP_result/` (layer count, epochs, learning rate).
-² Saved predictions in `result/RNN_result/`, scored on the full 25k test set: 2-layer LSTM 84.0%, 3-layer LSTM 83.4%, 3-layer GRU 82.0%. The LSTM configuration has been restored in `Method_RNN_Classification.py` (`rnn_type = 'lstm'`); a plain `nn.RNN` encoder stays at 50%.
+² Reproduced on an RTX 4080 (CUDA) with the committed 2-layer bidirectional LSTM. Archived predictions from the original experiments are also kept in `result/RNN_result/`: 2-layer LSTM 84.0%, 3-layer LSTM 83.4%, 3-layer GRU 82.0%. A plain `nn.RNN` encoder (`rnn_type = 'rnn'`) stays at 50%.
 
 GCN splits are sampled per class: 20 labelled training nodes per class, and 150 (Cora) or 200 (Citeseer, Pubmed) test nodes per class. That matches the low-label setting of the GCN paper.
 
